@@ -1,0 +1,1197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#121316">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Scaffold Control · GCS Operations</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   SCAFFOLD CONTROL · design tokens
+   palette: graphite #121316 / plate #1B1D21 / edge #2E3138
+            bone #EDEAE3 / ash #A19E96 / aged brass #C4A265
+   status:  standing sage #7FAF8C / clay #C57B70 / slate #8AA0BE
+   radius system: 10px cards · 8px controls · 999 pills
+   ============================================================ */
+:root{
+  --iron:#121316; --iron-2:#0C0D10; --plate:#1B1D21; --plate-2:#24262C;
+  --edge:#2E3138; --edge-soft:#26282E;
+  --bone:#EDEAE3; --steel:#A19E96; --steel-dim:#7F7D74;
+  --amber:#C4A265; --amber-ink:#201808; --amber-dim:rgba(196,162,101,.13);
+  --green:#7FAF8C; --green-dim:rgba(127,175,140,.13);
+  --red:#C57B70; --red-dim:rgba(197,123,112,.12);
+  --sky:#8AA0BE; --sky-dim:rgba(138,160,190,.12);
+  --r-card:10px; --r-ctl:8px;
+  --mono:'IBM Plex Mono',ui-monospace,monospace;
+  --cond:'Barlow Condensed',sans-serif;
+  --body:'Barlow',system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{color-scheme:dark}
+body{
+  background:var(--iron); color:var(--bone); font-family:var(--body);
+  font-size:15px; line-height:1.45; min-height:100dvh;
+  padding-bottom:calc(76px + env(safe-area-inset-bottom));
+}
+button{font-family:inherit; color:inherit; background:none; border:none; cursor:pointer}
+input,select,textarea{
+  font-family:inherit; font-size:15px; color:var(--bone);
+  background:var(--iron-2); border:1px solid var(--edge); border-radius:var(--r-ctl);
+  padding:10px 12px; width:100%;
+}
+input:focus,select:focus,textarea:focus{outline:none}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{
+  outline:2px solid var(--amber); outline-offset:2px;
+}
+textarea{resize:vertical; min-height:70px}
+::placeholder{color:var(--steel-dim)}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important; transition:none!important}
+}
+
+/* ---------- header ---------- */
+.hdr{
+  position:sticky; top:0; z-index:30;
+  background:rgba(12,17,23,.92); backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--edge-soft);
+  padding:calc(10px + env(safe-area-inset-top)) 16px 10px;
+  display:flex; align-items:center; gap:12px;
+}
+.hdr .mark{
+  width:34px; height:34px; border-radius:8px; flex:0 0 auto;
+  background:var(--amber); color:var(--amber-ink);
+  display:grid; place-items:center;
+}
+.hdr h1{
+  font-family:var(--cond); font-weight:700; font-size:21px; letter-spacing:.06em;
+  text-transform:uppercase; line-height:1;
+}
+.hdr .sub{font-size:12px; color:var(--steel); margin-top:2px}
+.hdr .gear{
+  margin-left:auto; width:36px; height:36px; border-radius:var(--r-ctl);
+  border:1px solid var(--edge); display:grid; place-items:center; color:var(--steel);
+}
+
+/* ---------- layout ---------- */
+.wrap{max-width:960px; margin:0 auto; padding:16px}
+.sect{margin-bottom:22px}
+.sect-t{
+  font-family:var(--cond); font-weight:600; font-size:15px; letter-spacing:.1em;
+  text-transform:uppercase; color:var(--steel); margin-bottom:10px;
+  display:flex; align-items:baseline; gap:8px;
+}
+.sect-t .n{font-family:var(--mono); font-size:12px; color:var(--steel-dim)}
+.card{background:var(--plate); border:1px solid var(--edge-soft); border-radius:var(--r-card)}
+
+/* ---------- site board (signature) ---------- */
+.board{
+  background:linear-gradient(180deg,#1A1B20,#141519);
+  border:1px solid var(--edge); border-radius:var(--r-card);
+  padding:14px 14px 12px; position:relative; overflow:hidden;
+}
+.board::before{ /* clamp rail: the one flourish */
+  content:""; position:absolute; inset:0 0 auto 0; height:3px;
+  background:repeating-linear-gradient(90deg,var(--amber) 0 26px,transparent 26px 34px);
+  opacity:.7;
+}
+.board .site{
+  font-family:var(--mono); font-size:11px; color:var(--steel);
+  display:flex; justify-content:space-between; margin:4px 0 12px;
+}
+.board .site b{color:var(--amber); font-weight:600}
+.bgrid{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+@media(min-width:700px){.bgrid{grid-template-columns:repeat(4,1fr)}}
+.bstat{
+  background:rgba(10,14,19,.55); border:1px solid var(--edge-soft);
+  border-radius:8px; padding:10px 12px; text-align:left;
+}
+.bstat .v{font-family:var(--mono); font-weight:600; font-size:30px; line-height:1.05}
+.bstat .v small{font-size:14px; color:var(--steel)}
+.bstat .l{
+  font-family:var(--cond); font-size:13px; letter-spacing:.09em; text-transform:uppercase;
+  color:var(--steel); margin-top:3px;
+}
+.bstat.g .v{color:var(--green)} .bstat.a .v{color:var(--amber)}
+.qrow{display:flex; gap:8px; margin-top:12px; flex-wrap:wrap}
+
+/* ---------- buttons ---------- */
+.btn{
+  border-radius:var(--r-ctl); padding:10px 14px; font-weight:600; font-size:14px;
+  border:1px solid var(--edge); background:var(--plate-2); color:var(--bone);
+  display:inline-flex; align-items:center; gap:7px; justify-content:center;
+  transition:transform .08s ease, background .15s ease;
+}
+.btn:active{transform:scale(.97)}
+.btn.p{background:var(--amber); border-color:var(--amber); color:var(--amber-ink)}
+.btn.grn{background:var(--green); border-color:var(--green); color:#0C130E}
+.btn.dgr{background:var(--red-dim); border-color:rgba(231,111,111,.4); color:var(--red)}
+.btn.sm{padding:7px 11px; font-size:13px}
+.btn.blk{width:100%}
+.btn[disabled]{opacity:.45; pointer-events:none}
+
+/* ---------- pipeline strip ---------- */
+.pipe{display:flex; gap:6px; overflow-x:auto; padding-bottom:4px; scrollbar-width:none}
+.pipe::-webkit-scrollbar{display:none}
+.pstep{
+  flex:1 0 auto; min-width:86px; text-align:left;
+  background:var(--plate); border:1px solid var(--edge-soft); border-radius:8px;
+  padding:8px 10px; border-left:3px solid var(--c,var(--steel-dim));
+}
+.pstep .v{font-family:var(--mono); font-size:19px; font-weight:600}
+.pstep .l{font-family:var(--cond); font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--steel)}
+
+/* ---------- list rows (tag style: left status bar) ---------- */
+.row{
+  width:100%; text-align:left; display:flex; gap:12px; align-items:center;
+  background:var(--plate); border:1px solid var(--edge-soft);
+  border-left:4px solid var(--c,var(--steel-dim));
+  border-radius:var(--r-card); padding:12px 14px; margin-bottom:8px;
+}
+.row:active{background:var(--plate-2)}
+.row .mid{flex:1; min-width:0}
+.row .id{font-family:var(--mono); font-size:13px; font-weight:600; color:var(--bone)}
+.row .id .own{color:var(--steel-dim); font-weight:400}
+.row .loc{font-size:14px; color:var(--steel); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.row .meta{display:flex; gap:8px; margin-top:6px; flex-wrap:wrap; align-items:center}
+.pill{
+  font-family:var(--cond); font-size:12px; letter-spacing:.07em; text-transform:uppercase;
+  padding:2px 9px; border-radius:999px; background:var(--dimc,rgba(147,161,179,.14)); color:var(--c,var(--steel));
+}
+.mchip{font-family:var(--mono); font-size:11.5px; color:var(--steel-dim)}
+.mchip b{color:var(--steel); font-weight:500}
+.row .thumbstrip{display:flex; gap:4px}
+.row .thumbstrip img{width:34px; height:34px; border-radius:6px; object-fit:cover; border:1px solid var(--edge)}
+.days{font-family:var(--mono); font-size:12px; color:var(--steel); text-align:right; flex:0 0 auto}
+.days b{display:block; font-size:17px; color:var(--bone)}
+
+/* ---------- filter chips ---------- */
+.chips{display:flex; gap:6px; overflow-x:auto; margin-bottom:12px; scrollbar-width:none; padding-bottom:2px}
+.chips::-webkit-scrollbar{display:none}
+.chip{
+  flex:0 0 auto; font-family:var(--cond); font-size:13.5px; letter-spacing:.06em; text-transform:uppercase;
+  padding:7px 13px; border-radius:999px; border:1px solid var(--edge); color:var(--steel); background:var(--plate);
+}
+.chip.on{background:var(--amber); border-color:var(--amber); color:var(--amber-ink); font-weight:600}
+.chip .ct{font-family:var(--mono); font-size:11px; opacity:.75; margin-left:5px}
+
+/* ---------- bars / activity ---------- */
+.bar-row{display:grid; grid-template-columns:52px 1fr 30px; gap:10px; align-items:center; padding:7px 0}
+.bar-row .bl{font-family:var(--mono); font-size:12.5px; color:var(--steel)}
+.bar-row .tr{height:8px; background:var(--iron-2); border-radius:999px; overflow:hidden}
+.bar-row .fl{height:100%; border-radius:999px; background:linear-gradient(90deg,var(--amber),#D8C193)}
+.bar-row .bv{font-family:var(--mono); font-size:12.5px; text-align:right; color:var(--bone)}
+.act{padding:10px 14px; display:flex; gap:10px; border-bottom:1px solid var(--edge-soft); font-size:13.5px}
+.act:last-child{border-bottom:none}
+.act .t{font-family:var(--mono); font-size:11px; color:var(--steel-dim); flex:0 0 62px; padding-top:2px}
+.act .x{color:var(--steel)} .act .x b{color:var(--bone); font-weight:500}
+
+/* ---------- tools ---------- */
+.tools{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+.tool{
+  display:block; text-decoration:none; color:var(--bone);
+  background:var(--plate); border:1px solid var(--edge-soft); border-radius:var(--r-card);
+  padding:12px 14px;
+}
+.tool .tn{font-family:var(--cond); font-weight:600; font-size:15px; letter-spacing:.05em; text-transform:uppercase}
+.tool .td{font-size:12.5px; color:var(--steel); margin-top:2px}
+.tool .go{font-family:var(--mono); font-size:11px; color:var(--amber); margin-top:6px; display:block}
+
+/* ---------- crew ---------- */
+.crewgrid{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+.counter{background:var(--iron-2); border:1px solid var(--edge); border-radius:var(--r-card); padding:12px; text-align:center}
+.counter .cl{font-family:var(--cond); font-size:13px; letter-spacing:.09em; text-transform:uppercase; color:var(--steel)}
+.counter .cv{font-family:var(--mono); font-size:34px; font-weight:600; margin:4px 0 8px}
+.counter .cbtns{display:flex; gap:8px; justify-content:center}
+.stepb{
+  width:44px; height:38px; border-radius:var(--r-ctl); border:1px solid var(--edge);
+  background:var(--plate-2); font-family:var(--mono); font-size:18px;
+}
+.photoslot{
+  margin-top:10px; border:1px dashed var(--edge); border-radius:var(--r-ctl);
+  min-height:64px; display:grid; place-items:center; color:var(--steel-dim);
+  font-size:13px; overflow:hidden; position:relative; width:100%;
+}
+.photoslot img{width:100%; height:110px; object-fit:cover; display:block}
+
+/* ---------- weekly ---------- */
+.wknav{display:flex; align-items:center; gap:10px; margin-bottom:14px}
+.wknav .wkl{
+  flex:1; text-align:center; font-family:var(--cond); font-weight:600; font-size:17px;
+  letter-spacing:.05em; text-transform:uppercase;
+}
+.wknav .wkl small{display:block; font-family:var(--mono); font-size:11px; color:var(--steel); letter-spacing:0; text-transform:none}
+.navb{width:40px; height:38px; border:1px solid var(--edge); border-radius:var(--r-ctl); background:var(--plate); font-size:16px}
+.wkstat{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:14px}
+.wkstat .card{padding:10px 12px}
+.wkstat .v{font-family:var(--mono); font-size:24px; font-weight:600}
+.wkstat .l{font-family:var(--cond); font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--steel)}
+.photogrid{display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-top:10px}
+.photogrid img{width:100%; aspect-ratio:1; object-fit:cover; border-radius:8px; border:1px solid var(--edge)}
+
+/* ---------- empty state ---------- */
+.empty{
+  text-align:center; padding:34px 18px; border:1px dashed var(--edge);
+  border-radius:var(--r-card); color:var(--steel);
+}
+.empty h3{font-family:var(--cond); font-size:19px; letter-spacing:.05em; text-transform:uppercase; color:var(--bone); margin-bottom:6px}
+.empty p{font-size:14px; max-width:340px; margin:0 auto 14px}
+
+/* ---------- bottom nav ---------- */
+.nav{
+  position:fixed; bottom:0; left:0; right:0; z-index:40;
+  background:rgba(12,17,23,.95); backdrop-filter:blur(12px);
+  border-top:1px solid var(--edge-soft);
+  display:flex; padding:6px 4px calc(6px + env(safe-area-inset-bottom));
+}
+.nav button{
+  flex:1; display:flex; flex-direction:column; align-items:center; gap:3px;
+  padding:6px 0; color:var(--steel-dim); border-radius:8px;
+}
+.nav button.on{color:var(--amber)}
+.nav .nl{font-family:var(--cond); font-size:12px; letter-spacing:.07em; text-transform:uppercase}
+.nav svg{width:21px; height:21px}
+
+/* ---------- sheet ---------- */
+.scrim{position:fixed; inset:0; background:rgba(6,9,13,.6); z-index:50; animation:fade .15s ease}
+.sheet{
+  position:fixed; left:0; right:0; bottom:0; z-index:51;
+  background:var(--iron); border-top:1px solid var(--edge);
+  border-radius:16px 16px 0 0; max-height:88dvh; overflow-y:auto;
+  padding:10px 16px calc(18px + env(safe-area-inset-bottom));
+  animation:up .22s cubic-bezier(.2,.9,.3,1);
+}
+@media(min-width:700px){.sheet{max-width:560px; margin:0 auto; border:1px solid var(--edge); border-radius:16px; bottom:4vh}}
+@keyframes up{from{transform:translateY(28px); opacity:.4}to{transform:none; opacity:1}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.grab{width:38px; height:4px; border-radius:99px; background:var(--edge); margin:2px auto 12px}
+.sheet h2{font-family:var(--cond); font-size:20px; font-weight:600; letter-spacing:.05em; text-transform:uppercase; margin-bottom:2px}
+.sheet .shsub{font-family:var(--mono); font-size:12px; color:var(--steel); margin-bottom:14px}
+.fld{margin-bottom:12px}
+.fld label{
+  display:block; font-family:var(--cond); font-size:13px; letter-spacing:.08em;
+  text-transform:uppercase; color:var(--steel); margin-bottom:5px;
+}
+.f2{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+.statgrid{display:grid; grid-template-columns:1fr 1fr; gap:6px}
+.statgrid .btn{justify-content:flex-start; border-left:3px solid var(--c,var(--edge))}
+.statgrid .btn.now{background:var(--dimc,var(--plate-2)); color:var(--c,var(--bone)); border-color:var(--c,var(--edge))}
+.sheet .zone{border-top:1px solid var(--edge-soft); margin-top:16px; padding-top:14px}
+.scanimg{width:100%; border-radius:var(--r-ctl); border:1px solid var(--edge); margin-top:8px}
+.pgrid{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:8px}
+.pgrid img{width:100%; aspect-ratio:1; object-fit:cover; border-radius:8px; border:1px solid var(--edge)}
+.hint{font-size:12.5px; color:var(--steel-dim); margin-top:6px}
+
+/* ---------- readiness ---------- */
+.ready{padding:14px}
+.rwrap{display:flex; gap:16px; align-items:center}
+.ringbox{position:relative; width:96px; height:96px; flex:0 0 auto}
+.ringbox svg{width:96px; height:96px}
+.ringbox .rv{position:absolute; inset:0; display:grid; place-items:center; font-family:var(--mono); font-weight:600; font-size:21px}
+.rmetrics{flex:1}
+.rmet{display:flex; justify-content:space-between; gap:10px; padding:5px 0; font-size:13.5px; color:var(--steel); border-bottom:1px solid var(--edge-soft)}
+.rmet:last-child{border-bottom:none}
+.rmet b{font-family:var(--mono); font-weight:500; color:var(--bone)}
+
+/* ---------- desktop shell ---------- */
+.dgrid{display:grid}
+.side{display:none}
+.sb-brand{display:flex; gap:10px; align-items:center; padding:2px 8px 16px; border-bottom:1px solid var(--edge-soft); margin-bottom:14px}
+.sb-brand .bt{font-family:var(--cond); font-weight:700; font-size:17px; letter-spacing:.06em; text-transform:uppercase; line-height:1.05}
+.sb-brand .bs{font-size:11px; color:var(--steel); margin-top:2px}
+.sitem{display:flex; gap:11px; align-items:center; width:100%; padding:10px 11px; margin-bottom:2px; border-radius:8px; color:var(--steel); border-left:3px solid transparent; font-family:var(--cond); letter-spacing:.07em; text-transform:uppercase; font-size:15px; text-align:left}
+.sitem svg{width:18px; height:18px; flex:0 0 auto}
+.sitem.on{color:var(--bone); background:var(--plate); border-left-color:var(--amber)}
+.sitem:hover{color:var(--bone)}
+.sfoot{margin-top:auto}
+.sstat{font-family:var(--mono); font-size:11px; color:var(--steel-dim); padding:0 11px 10px; letter-spacing:.04em}
+.sstat b{color:var(--green); font-weight:500}
+.uchip{display:flex; gap:10px; align-items:center; background:var(--plate); border:1px solid var(--edge-soft); border-radius:10px; padding:10px}
+.uchip .av{width:34px; height:34px; border-radius:8px; background:var(--amber); color:var(--amber-ink); font-family:var(--cond); font-weight:700; display:grid; place-items:center; font-size:14px; flex:0 0 auto}
+.uchip .un{font-size:13.5px; font-weight:600; line-height:1.15}
+.uchip .ur{font-size:11.5px; color:var(--steel)}
+@media(min-width:1000px){
+  #hdr{display:none}
+  .nav{display:none}
+  body{padding-bottom:28px}
+  .side{display:flex; flex-direction:column; position:fixed; top:0; left:0; bottom:0; width:232px; background:var(--iron-2); border-right:1px solid var(--edge-soft); padding:20px 12px 16px; z-index:35}
+  .wrap{margin-left:232px; max-width:1180px; padding:26px 30px}
+  .dgrid{grid-template-columns:1.55fr 1fr; gap:0 18px; align-items:start}
+  .row:hover{background:var(--plate-2)}
+  .btn:hover{filter:brightness(1.07)}
+  .tool:hover{border-color:var(--edge)}
+  .bstat .v{font-size:34px}
+}
+
+/* ---------- lock ---------- */
+.lockwrap{min-height:78dvh; display:grid; place-items:center; padding:20px}
+.lockcard{width:100%; max-width:330px; background:var(--plate); border:1px solid var(--edge-soft); border-radius:14px; padding:26px 22px}
+
+/* ---------- toast ---------- */
+.toast{
+  position:fixed; left:50%; transform:translateX(-50%);
+  bottom:calc(92px + env(safe-area-inset-bottom)); z-index:70;
+  background:var(--plate-2); border:1px solid var(--edge); color:var(--bone);
+  padding:10px 16px; border-radius:999px; font-size:14px; font-weight:500;
+  animation:fade .15s ease; white-space:nowrap;
+}
+.loading{display:grid; place-items:center; min-height:60dvh; color:var(--steel); font-family:var(--mono); font-size:13px}
+</style>
+</head>
+<body>
+<div id="hdr"></div>
+<div id="side"></div>
+<div class="wrap"><div id="app"><div class="loading">loading site data…</div></div></div>
+<div id="nav"></div>
+<div id="overlay"></div>
+<div id="toasts"></div>
+
+<script>
+/* =========================================================================
+   SCAFFOLD CONTROL v1 · single file · no build step
+   Storage adapter: claude artifact shared storage now, Supabase-ready later.
+   ========================================================================= */
+
+const BUILDINGS = ['GCS-A','GCS-B','CUB','FAB'];
+const STATUSES = ['Submitted','Estimating','Designing','Building','Standing','Closed'];
+const SCOLOR = {
+  Submitted:['#A19E96','rgba(161,158,150,.13)'],
+  Estimating:['#C4A265','rgba(196,162,101,.14)'],
+  Designing:['#8AA0BE','rgba(138,160,190,.13)'],
+  Building:['#C98F5F','rgba(201,143,95,.14)'],
+  Standing:['#7FAF8C','rgba(127,175,140,.14)'],
+  Closed:['#77756E','rgba(119,117,110,.12)'],
+  down:['#77756E','rgba(119,117,110,.12)'],
+  standing:['#7FAF8C','rgba(127,175,140,.14)']
+};
+const PENDING = ['Submitted','Estimating','Designing','Building'];
+const DATA_KEY = 'scc-data-v1';
+
+/* ---------- storage adapter ---------- */
+const SUPA = {
+  url:'https://dwytngwhocatzjyfyrnp.supabase.co',
+  key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR3eXRuZ3dob2NhdHpqeWZ5cm5wIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA5NDA3NTcsImV4cCI6MjA5NjUxNjc1N30.a8pGtfAxVD3u094anvfwS1hK_vG-uQASZjmnUNx6k78'
+};
+const store = {
+  mem:{},
+  mode:(typeof window.storage!=='undefined' && window.storage) ? 'artifact'
+      : (SUPA.url && SUPA.key) ? 'supabase' : 'memory',
+  hasCloud(){ return this.mode!=='memory'; },
+  async sb(path,opts={}){
+    const r = await fetch(SUPA.url+'/rest/v1/'+path, {...opts, headers:{
+      'apikey':SUPA.key, 'Authorization':'Bearer '+SUPA.key,
+      'Content-Type':'application/json', ...(opts.headers||{}) }});
+    if(!r.ok) throw new Error('supabase '+r.status);
+    return r.status===204 ? null : r.json();
+  },
+  async get(key){
+    if(this.mode==='artifact'){
+      try{ const r = await window.storage.get(key, true); return r ? JSON.parse(r.value) : null; }
+      catch(e){ return null; }
+    }
+    if(this.mode==='supabase'){
+      try{ const rows = await this.sb('scc_kv?key=eq.'+encodeURIComponent(key)+'&select=value');
+        return rows && rows[0] ? rows[0].value : null; }
+      catch(e){ return null; }
+    }
+    return this.mem[key] ?? null;
+  },
+  async set(key,val){
+    if(this.mode==='artifact'){
+      try{ await window.storage.set(key, JSON.stringify(val), true); return true; }
+      catch(e){ console.error('save failed',e); return false; }
+    }
+    if(this.mode==='supabase'){
+      try{ await this.sb('scc_kv', {method:'POST', headers:{'Prefer':'resolution=merge-duplicates'},
+        body:JSON.stringify([{key, value:val, updated_at:new Date().toISOString()}])}); return true; }
+      catch(e){ console.error('save failed',e); return false; }
+    }
+    this.mem[key]=val; return true;
+  },
+  async del(key){
+    if(this.mode==='artifact'){ try{ await window.storage.delete(key, true); }catch(e){} return; }
+    if(this.mode==='supabase'){ try{ await this.sb('scc_kv?key=eq.'+encodeURIComponent(key), {method:'DELETE'}); }catch(e){} return; }
+    delete this.mem[key];
+  }
+};
+
+/* ---------- state ---------- */
+let D = { requests:[], scaffolds:[], crew:{}, activity:[], nextReq:1101, nextTag:4701 };
+let UI = { tab:'board', reqFilter:'Pending', scFilter:'standing', weekOff:0, sheet:null, draft:{}, confirm:{} };
+let bootError = false;
+
+const uid = () => Math.random().toString(36).slice(2,9) + Date.now().toString(36).slice(-3);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const todayISO = () => { const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+const fmtD = iso => { if(!iso) return ''; const [y,m,dd]=iso.split('-'); return new Date(y,m-1,dd).toLocaleDateString('en-US',{month:'short',day:'numeric'}); };
+const ago = ts => {
+  const s=(Date.now()-ts)/1000;
+  if(s<90) return 'now'; if(s<3600) return Math.round(s/60)+'m';
+  if(s<86400) return Math.round(s/3600)+'h'; return Math.round(s/86400)+'d';
+};
+const daysSince = iso => { if(!iso) return 0; return Math.max(0, Math.round((Date.now()-new Date(iso+'T12:00:00'))/86400000)); };
+
+async function saveData(){
+  const ok = await store.set(DATA_KEY, D);
+  if(!ok) toast('Could not save. Check connection.');
+}
+function logAct(text){
+  D.activity.unshift({ts:Date.now(), text});
+  D.activity = D.activity.slice(0,60);
+}
+function toast(msg){
+  const t=document.createElement('div'); t.className='toast'; t.textContent=msg;
+  document.getElementById('toasts').appendChild(t);
+  setTimeout(()=>t.remove(), 2200);
+}
+
+/* ---------- photo helpers ---------- */
+function compressImage(file, maxDim, quality){
+  return new Promise((resolve,reject)=>{
+    const img=new Image();
+    img.onload=()=>{
+      const sc=Math.min(1, maxDim/Math.max(img.width,img.height));
+      const c=document.createElement('canvas');
+      c.width=Math.round(img.width*sc); c.height=Math.round(img.height*sc);
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      resolve(c.toDataURL('image/jpeg', quality));
+      URL.revokeObjectURL(img.src);
+    };
+    img.onerror=reject;
+    img.src=URL.createObjectURL(file);
+  });
+}
+async function processPhoto(file){
+  const full = await compressImage(file, 1000, .68);
+  const thumb = await compressImage(file, 150, .55);
+  const id = 'ph-'+uid();
+  await store.set('scc-'+id, full);
+  return {id, thumb};
+}
+async function openPhoto(id, thumb){
+  let src = thumb;
+  const full = await store.get('scc-'+id);
+  if(full) src = full;
+  UI.sheet = {type:'photo', src};
+  render();
+}
+
+/* ---------- derived ---------- */
+const standing = () => D.scaffolds.filter(s=>s.status==='standing');
+const pendingReqs = () => D.requests.filter(r=>PENDING.includes(r.status));
+const openHours = () => pendingReqs().reduce((a,r)=>a+(Number(r.estHours)||0),0);
+function weekRange(off){
+  const now=new Date(); const day=(now.getDay()+6)%7; /* Mon=0 */
+  const mon=new Date(now); mon.setHours(12,0,0,0); mon.setDate(now.getDate()-day+off*7);
+  const sun=new Date(mon); sun.setDate(mon.getDate()+6);
+  const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  return {a:iso(mon), b:iso(sun), mon, sun};
+}
+
+/* ============================ RENDER ============================ */
+const locked = () => store.mode==='supabase' && !UI.unlocked;
+function vLock(){
+  return `<div class="lockwrap"><div class="lockcard">
+    <div class="mark" style="width:52px;height:52px;margin:0 auto 14px"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 3v18M20 3v18M4 7h16M4 17h16M4 7l16 10M20 7L4 17"/></svg></div>
+    <h2 style="font-family:var(--cond);font-size:22px;letter-spacing:.07em;text-transform:uppercase;text-align:center">Scaffold Control</h2>
+    <div style="font-family:var(--mono);font-size:11.5px;color:var(--steel);text-align:center;margin:2px 0 16px">GCS OPERATIONS · CREW ACCESS</div>
+    <input id="pinbox" type="password" inputmode="numeric" autocomplete="off" placeholder="Site PIN"
+      style="text-align:center;font-family:var(--mono);font-size:20px;letter-spacing:.35em"
+      onkeydown="if(event.key==='Enter')A.unlock()">
+    ${UI.pinErr?'<div style="color:var(--red);font-size:13px;text-align:center;margin-top:8px">Wrong PIN. Ask Cristian for the site PIN.</div>':''}
+    <button class="btn p blk" style="margin-top:12px" onclick="A.unlock()">Open the board</button>
+  </div></div>`;
+}
+function render(){
+  renderHeader();
+  if(locked()){
+    document.getElementById('nav').innerHTML='';
+    document.getElementById('side').innerHTML='';
+    document.getElementById('overlay').innerHTML='';
+    document.getElementById('app').innerHTML=vLock();
+    const p=document.getElementById('pinbox'); if(p) p.focus();
+    return;
+  }
+  renderNav(); renderSide();
+  const app=document.getElementById('app');
+  if(bootError){ app.innerHTML = '<div class="empty"><h3>Could not load</h3><p>Storage is unavailable right now. Pull to refresh or reopen the app.</p></div>'; return; }
+  if(UI.tab==='board') app.innerHTML=vBoard();
+  if(UI.tab==='requests') app.innerHTML=vRequests();
+  if(UI.tab==='scaffolds') app.innerHTML=vScaffolds();
+  if(UI.tab==='crew') app.innerHTML=vCrew();
+  if(UI.tab==='weekly') app.innerHTML=vWeekly();
+  renderSheet();
+}
+function renderHeader(){
+  document.getElementById('hdr').innerHTML = `
+  <header class="hdr">
+    <div class="mark">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <path d="M4 3v18M20 3v18M4 7h16M4 17h16M4 7l16 10M20 7L4 17"/>
+      </svg>
+    </div>
+    <div>
+      <h1>Scaffold Control</h1>
+      <div class="sub">GCS Operations · Samsung Taylor</div>
+    </div>
+    <button class="gear" aria-label="Settings" onclick="A.open('settings')">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+  </header>`;
+}
+const NAVICONS = {
+  board:'<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>',
+  requests:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h6"/>',
+  scaffolds:'<path d="M5 3v18M19 3v18M5 8h14M5 15h14M5 8l14 7M19 8L5 15"/>',
+  crew:'<path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M21 21v-2a4 4 0 0 0-3-3.87M15.5 3.3a4 4 0 0 1 0 7.4"/>',
+  weekly:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>'
+};
+function renderNav(){
+  const tabs=[['board','Board'],['requests','Requests'],['scaffolds','Scaffolds'],['crew','Crew'],['weekly','Weekly']];
+  document.getElementById('nav').innerHTML = `<nav class="nav">${tabs.map(([k,l])=>`
+    <button class="${UI.tab===k?'on':''}" onclick="A.tab('${k}')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">${NAVICONS[k]}</svg>
+      <span class="nl">${l}</span>
+    </button>`).join('')}</nav>`;
+}
+
+const GEARP='<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>';
+function renderSide(){
+  const tabs=[['board','Board'],['requests','Requests'],['scaffolds','Scaffolds'],['crew','Crew'],['weekly','Weekly']];
+  document.getElementById('side').innerHTML = `<aside class="side">
+    <div class="sb-brand">
+      <div class="mark"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 3v18M20 3v18M4 7h16M4 17h16M4 7l16 10M20 7L4 17"/></svg></div>
+      <div><div class="bt">Scaffold Control</div><div class="bs">GCS Operations · Samsung Taylor</div></div>
+    </div>
+    ${tabs.map(([k,l])=>`<button class="sitem ${UI.tab===k?'on':''}" onclick="A.tab('${k}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">${NAVICONS[k]}</svg>${l}</button>`).join('')}
+    <button class="sitem" onclick="A.open('settings')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">${GEARP}</svg>Settings</button>
+    <div class="sfoot">
+      <div class="sstat">STORAGE <b>${store.mode==='artifact'?'CLAUDE SHARED':store.mode==='supabase'?'SUPABASE LIVE':'LOCAL ONLY'}</b></div>
+      <div class="uchip"><div class="av">CL</div><div><div class="un">Cristian Lopez</div><div class="ur">Scaffold Designer · Admin</div></div></div>
+    </div>
+  </aside>`;
+}
+
+function readiness(){
+  const reqs=D.requests.filter(r=>r.status!=='Closed');
+  const scans=reqs.length?Math.round(reqs.filter(r=>r.scan).length/reqs.length*100):100;
+  const overdue=pendingReqs().filter(r=>daysSince(r.created)>14).length;
+  const ages=standing().map(s=>daysSince(s.up));
+  const avgAge=ages.length?Math.round(ages.reduce((a,b)=>a+b,0)/ages.length):0;
+  const crewToday=!!D.crew[todayISO()];
+  let score=100 - (100-scans)*0.4 - Math.min(30,overdue*8) - Math.min(20,Math.max(0,avgAge-21));
+  if(!crewToday) score-=10;
+  score=Math.max(5,Math.round(score));
+  const col=score>=80?'var(--green)':score>=50?'var(--amber)':'var(--red)';
+  return {score,scans,overdue,avgAge,crewToday,col};
+}
+
+/* ---------- BOARD ---------- */
+function vBoard(){
+  const st=standing().length, pr=pendingReqs().length, hrs=openHours();
+  const cw=D.crew[todayISO()]; const crewTxt = cw ? `${cw.am||0}<small>/${cw.pm||0}</small>` : '<small>not logged</small>';
+  const isEmpty = !D.requests.length && !D.scaffolds.length;
+  const R=readiness(); const RC=(2*Math.PI*34).toFixed(1);
+  const byB = BUILDINGS.map(b=>{
+    const n = standing().filter(s=>s.building===b).length + pendingReqs().filter(r=>r.building===b).length;
+    return {b,n};
+  });
+  const mx = Math.max(1,...byB.map(x=>x.n));
+  const active=[...pendingReqs()].sort((a,b)=>daysSince(b.created)-daysSince(a.created)).slice(0,5);
+
+  const hero = `
+  <div class="sect">
+    <div class="board">
+      <div class="site"><span>SITE BOARD</span><b>LIVE · ${fmtD(todayISO()).toUpperCase()}</b></div>
+      <div class="bgrid">
+        <button class="bstat g" onclick="A.tab('scaffolds')"><div class="v">${st}</div><div class="l">Standing scaffolds</div></button>
+        <button class="bstat a" onclick="A.goReq('Pending')"><div class="v">${pr}</div><div class="l">Pending requests</div></button>
+        <button class="bstat" onclick="A.goReq('Pending')"><div class="v">${hrs}</div><div class="l">Est. hours open</div></button>
+        <button class="bstat" onclick="A.tab('crew')"><div class="v">${crewTxt}</div><div class="l">Crew AM / PM</div></button>
+      </div>
+      <div class="qrow">
+        <button class="btn p sm" onclick="A.newReq()">+ New request</button>
+        <button class="btn sm" onclick="A.tab('crew')">Log crew</button>
+        <button class="btn sm" onclick="A.newScaffold()">+ Standing scaffold</button>
+      </div>
+    </div>
+  </div>`;
+
+  const tools = `
+  <div class="sect">
+    <div class="sect-t">Field tools</div>
+    <div class="tools">
+      <a class="tool" href="https://crizpy7-sketch.github.io/SRL-APP/" target="_blank" rel="noopener">
+        <div class="tn">SRL Log</div><div class="td">Fall protection inventory and inspections</div><span class="go">Open app →</span>
+      </a>
+      <a class="tool" href="https://crizpy7.github.io/scaffold-field-map/" target="_blank" rel="noopener">
+        <div class="tn">Field Map</div><div class="td">Scaffold locations on the building grid</div><span class="go">Open app →</span>
+      </a>
+    </div>
+  </div>`;
+
+  if(isEmpty) return hero + `
+  <div class="sect"><div class="empty">
+    <h3>Fresh site</h3>
+    <p>Add your first request, or load a sample board to walk the app before entering real work.</p>
+    <button class="btn p" onclick="A.seed()">Load sample board</button>
+  </div></div>` + tools;
+
+  const left = `
+  <div>
+    <div class="sect">
+      <div class="sect-t">Request pipeline</div>
+      <div class="pipe">${STATUSES.filter(s=>s!=='Closed').map(s=>{
+        const n=D.requests.filter(r=>r.status===s).length;
+        return `<button class="pstep" style="--c:${SCOLOR[s][0]}" onclick="A.goReq('${s}')"><div class="v">${n}</div><div class="l">${s}</div></button>`;
+      }).join('')}</div>
+    </div>
+    <div class="sect">
+      <div class="sect-t">Active requests <span class="n">${pr} open</span>
+        <button class="btn sm" style="margin-left:auto" onclick="A.goReq('Pending')">View all</button>
+      </div>
+      ${active.length ? active.map(reqRow).join('') : '<div class="card" style="padding:14px;color:var(--steel);font-size:14px">Nothing pending. Clean board.</div>'}
+    </div>
+    <div class="sect">
+      <div class="sect-t">Recent activity</div>
+      <div class="card">
+        ${D.activity.length ? D.activity.slice(0,8).map(a=>`<div class="act"><span class="t">${ago(a.ts)}</span><span class="x">${a.text}</span></div>`).join('') : '<div class="act"><span class="x">Nothing logged yet. Actions across the site show up here.</span></div>'}
+      </div>
+    </div>
+  </div>`;
+
+  const right = `
+  <div>
+    <div class="sect">
+      <div class="sect-t">Control readiness</div>
+      <div class="card ready">
+        <div class="rwrap">
+          <div class="ringbox">
+            <svg viewBox="0 0 84 84">
+              <circle cx="42" cy="42" r="34" fill="none" stroke="var(--iron-2)" stroke-width="8"/>
+              <circle cx="42" cy="42" r="34" fill="none" stroke="${R.col}" stroke-width="8" stroke-linecap="round"
+                stroke-dasharray="${RC}" stroke-dashoffset="${(RC*(1-R.score/100)).toFixed(1)}" transform="rotate(-90 42 42)"/>
+            </svg>
+            <div class="rv" style="color:${R.col}">${R.score}%</div>
+          </div>
+          <div class="rmetrics">
+            <div class="rmet"><span>Scan coverage</span><b>${R.scans}%</b></div>
+            <div class="rmet"><span>Overdue requests</span><b style="${R.overdue?'color:var(--red)':''}">${R.overdue}</b></div>
+            <div class="rmet"><span>Avg scaffold age</span><b>${R.avgAge}d</b></div>
+            <div class="rmet"><span>Crew logged today</span><b>${R.crewToday?'Yes':'No'}</b></div>
+          </div>
+        </div>
+        <div class="hint">Scored live from scans on file, request age past 14 days, standing inventory age, and today's crew log.</div>
+      </div>
+    </div>
+    <div class="sect">
+      <div class="sect-t">Workload by building</div>
+      <div class="card" style="padding:10px 14px">
+        ${byB.map(x=>`<div class="bar-row"><span class="bl">${x.b}</span><span class="tr"><span class="fl" style="width:${Math.round(x.n/mx*100)}%"></span></span><span class="bv">${x.n}</span></div>`).join('')}
+        <div class="hint" style="margin:4px 0 6px">Open requests plus standing scaffolds per building.</div>
+      </div>
+    </div>
+    ${tools}
+  </div>`;
+
+  return hero + `<div class="dgrid">` + left + right + `</div>`;
+}
+
+/* ---------- REQUESTS ---------- */
+function reqRow(r){
+  const [c,dim]=SCOLOR[r.status];
+  return `<button class="row" style="--c:${c}" onclick="A.open('req','${r.id}')">
+    <div class="mid">
+      <div class="id">${esc(r.req)} <span class="own">· ${esc(r.owner||'unassigned')}</span></div>
+      <div class="loc">${esc(r.building)} · ${esc(r.area)}${r.desc?' · '+esc(r.desc):''}</div>
+      <div class="meta">
+        <span class="pill" style="--c:${c};--dimc:${dim}">${r.status}</span>
+        ${r.estHours?`<span class="mchip"><b>${r.estHours}</b> hrs</span>`:''}
+        ${r.hivis?`<span class="mchip">HV <b>${esc(r.hivis)}</b></span>`:''}
+        ${r.scan?`<span class="mchip" style="color:var(--green)">scan ✓</span>`:`<span class="mchip" style="color:var(--red)">no scan</span>`}
+      </div>
+    </div>
+    <div class="days"><b>${daysSince(r.created)}</b>days</div>
+  </button>`;
+}
+function vRequests(){
+  const filters=['Pending',...STATUSES,'All'];
+  let list=D.requests;
+  if(UI.reqFilter==='Pending') list=pendingReqs();
+  else if(UI.reqFilter!=='All') list=list.filter(r=>r.status===UI.reqFilter);
+  list=[...list].sort((a,b)=>(b.created||'').localeCompare(a.created||''));
+  const cnt=f=> f==='All'?D.requests.length : f==='Pending'?pendingReqs().length : D.requests.filter(r=>r.status===f).length;
+  return `
+  <div class="sect">
+    <div class="sect-t">Requests <span class="n">${D.requests.length} total</span>
+      <button class="btn p sm" style="margin-left:auto" onclick="A.newReq()">+ New</button>
+    </div>
+    <div class="chips">${filters.map(f=>`<button class="chip ${UI.reqFilter===f?'on':''}" onclick="A.reqFilter('${f}')">${f}<span class="ct">${cnt(f)}</span></button>`).join('')}</div>
+    ${list.length ? list.map(reqRow).join('') :
+      `<div class="empty"><h3>No ${esc(UI.reqFilter.toLowerCase())} requests</h3><p>New paper requests get logged here, then move through estimate, design, build, and standing.</p><button class="btn p" onclick="A.newReq()">Log a request</button></div>`}
+  </div>`;
+}
+
+/* ---------- SCAFFOLDS ---------- */
+function scRow(s){
+  const stnd=s.status==='standing'; const [c,dim]=stnd?SCOLOR.standing:SCOLOR.down;
+  return `<button class="row" style="--c:${c}" onclick="A.open('sc','${s.id}')">
+    <div class="mid">
+      <div class="id">${esc(s.tag)} ${s.req?`<span class="own">· ${esc(s.req)}</span>`:''}</div>
+      <div class="loc">${esc(s.building)} · ${esc(s.area)}${s.desc?' · '+esc(s.desc):''}</div>
+      <div class="meta">
+        <span class="pill" style="--c:${c};--dimc:${dim}">${stnd?'Standing':'Down'}</span>
+        <span class="mchip">up <b>${fmtD(s.up)}</b></span>
+        ${!stnd&&s.downDate?`<span class="mchip">down <b>${fmtD(s.downDate)}</b></span>`:''}
+      </div>
+    </div>
+    ${s.photos&&s.photos.length?`<div class="thumbstrip">${s.photos.slice(0,2).map(p=>`<img src="${p.thumb}" alt="">`).join('')}</div>`:''}
+    ${stnd?`<div class="days"><b>${daysSince(s.up)}</b>days up</div>`:''}
+  </button>`;
+}
+function vScaffolds(){
+  const filters=[['standing','Standing'],['down','Down'],['all','All']];
+  let list=D.scaffolds;
+  if(UI.scFilter!=='all') list=list.filter(s=>s.status===UI.scFilter);
+  list=[...list].sort((a,b)=>(b.up||'').localeCompare(a.up||''));
+  const cnt=f=> f==='all'?D.scaffolds.length : D.scaffolds.filter(s=>s.status===f).length;
+  return `
+  <div class="sect">
+    <div class="sect-t">Scaffolds <span class="n">${standing().length} standing</span>
+      <button class="btn p sm" style="margin-left:auto" onclick="A.newScaffold()">+ New</button>
+    </div>
+    <div class="chips">${filters.map(([k,l])=>`<button class="chip ${UI.scFilter===k?'on':''}" onclick="A.scFilter('${k}')">${l}<span class="ct">${cnt(k)}</span></button>`).join('')}</div>
+    ${list.length ? list.map(scRow).join('') :
+      `<div class="empty"><h3>No scaffolds here</h3><p>When a request goes standing it lands in this inventory automatically, or add one directly.</p><button class="btn p" onclick="A.newScaffold()">Add standing scaffold</button></div>`}
+  </div>`;
+}
+
+/* ---------- CREW ---------- */
+function vCrew(){
+  const t=todayISO();
+  const cw=D.crew[t]||{am:0,pm:0};
+  const hist=Object.keys(D.crew).filter(d=>d!==t).sort().reverse().slice(0,14);
+  const slot=(k,label)=>{
+    const ph=cw[k+'Photo'];
+    return `<label class="photoslot">
+      ${ph?`<img src="${ph.thumb}" alt="${label} crew photo">`:`<span>+ ${label} photo</span>`}
+      <input type="file" accept="image/*" capture="environment" style="display:none" onchange="A.crewPhoto('${k}',this)">
+    </label>`;
+  };
+  return `
+  <div class="sect">
+    <div class="sect-t">Crew · today <span class="n">${fmtD(t)}</span></div>
+    <div class="card" style="padding:14px">
+      <div class="crewgrid">
+        <div class="counter">
+          <div class="cl">Morning</div><div class="cv">${cw.am||0}</div>
+          <div class="cbtns"><button class="stepb" onclick="A.crewStep('am',-1)">−</button><button class="stepb" onclick="A.crewStep('am',1)">+</button></div>
+          ${slot('am','AM')}
+        </div>
+        <div class="counter">
+          <div class="cl">Afternoon</div><div class="cv">${cw.pm||0}</div>
+          <div class="cbtns"><button class="stepb" onclick="A.crewStep('pm',-1)">−</button><button class="stepb" onclick="A.crewStep('pm',1)">+</button></div>
+          ${slot('pm','PM')}
+        </div>
+      </div>
+      <div class="fld" style="margin-top:12px"><label>Note</label>
+        <input value="${esc(cw.note||'')}" placeholder="Weather, absences, moves…" oninput="A.crewNote(this.value)">
+      </div>
+      <button class="btn p blk" onclick="A.crewSave()">Save today's count</button>
+      <div class="hint">Tap +/− or tap a number pattern fast. Photos compress on your phone before saving.</div>
+    </div>
+  </div>
+  <div class="sect">
+    <div class="sect-t">History</div>
+    <div class="card">
+      ${hist.length ? hist.map(d=>{const c=D.crew[d];return `<div class="act"><span class="t">${fmtD(d)}</span><span class="x"><b>${c.am||0}</b> AM · <b>${c.pm||0}</b> PM${c.note?' · '+esc(c.note):''}</span></div>`;}).join('')
+      : '<div class="act"><span class="x">No previous days yet. Each save adds a row here for the manpower record.</span></div>'}
+    </div>
+  </div>`;
+}
+
+/* ---------- WEEKLY ---------- */
+function vWeekly(){
+  const w=weekRange(UI.weekOff);
+  const up=D.scaffolds.filter(s=>s.up>=w.a && s.up<=w.b);
+  const dn=D.scaffolds.filter(s=>s.downDate && s.downDate>=w.a && s.downDate<=w.b);
+  const crewDays=Object.keys(D.crew).filter(d=>d>=w.a&&d<=w.b);
+  const avgAm=crewDays.length?Math.round(crewDays.reduce((a,d)=>a+(Number(D.crew[d].am)||0),0)/crewDays.length):0;
+  const photos=up.flatMap(s=>(s.photos||[]).map(p=>({...p,tag:s.tag})));
+  return `
+  <div class="sect">
+    <div class="wknav">
+      <button class="navb" onclick="A.week(-1)">‹</button>
+      <div class="wkl">${UI.weekOff===0?'This week':UI.weekOff===-1?'Last week':'Week of '+fmtD(w.a)}<small>${fmtD(w.a)} to ${fmtD(w.b)}</small></div>
+      <button class="navb" onclick="A.week(1)" ${UI.weekOff>=0?'disabled style="opacity:.35"':''}>›</button>
+    </div>
+    <div class="wkstat">
+      <div class="card"><div class="v" style="color:var(--green)">${up.length}</div><div class="l">New standing</div></div>
+      <div class="card"><div class="v">${dn.length}</div><div class="l">Taken down</div></div>
+      <div class="card"><div class="v" style="color:var(--amber)">${avgAm}</div><div class="l">Avg AM crew</div></div>
+    </div>
+    <button class="btn blk" onclick="A.copyWeekly()">Copy weekly report text</button>
+    <div class="hint" style="text-align:center">Paste into your email or PowerPoint. Photo slides can be generated from this data next.</div>
+  </div>
+
+  <div class="sect">
+    <div class="sect-t">New standing this week <span class="n">${up.length}</span></div>
+    ${up.length ? up.map(scRow).join('') : `<div class="empty"><h3>None yet</h3><p>Scaffolds marked standing between ${fmtD(w.a)} and ${fmtD(w.b)} will build this file automatically.</p></div>`}
+    ${photos.length?`<div class="photogrid">${photos.slice(0,9).map(p=>`<img src="${p.thumb}" alt="${esc(p.tag)}" onclick="A.viewPhoto('${p.id}','${p.thumb}')">`).join('')}</div>`:''}
+  </div>
+
+  ${dn.length?`<div class="sect"><div class="sect-t">Taken down this week <span class="n">${dn.length}</span></div>${dn.map(scRow).join('')}</div>`:''}`;
+}
+
+/* ============================ SHEETS ============================ */
+function renderSheet(){
+  const o=document.getElementById('overlay');
+  if(!UI.sheet){ o.innerHTML=''; return; }
+  const s=UI.sheet;
+  let inner='';
+  if(s.type==='newReq') inner=shNewReq();
+  if(s.type==='req') inner=shReq(s.id);
+  if(s.type==='newSc') inner=shNewSc();
+  if(s.type==='sc') inner=shSc(s.id);
+  if(s.type==='settings') inner=shSettings();
+  if(s.type==='photo') inner=`<img class="scanimg" src="${s.src}" alt="Photo full size">`;
+  o.innerHTML=`<div class="scrim" onclick="A.close()"></div><div class="sheet"><div class="grab"></div>${inner}</div>`;
+}
+const buildingOpts = sel => BUILDINGS.map(b=>`<option ${b===sel?'selected':''}>${b}</option>`).join('');
+
+function shNewReq(){
+  const d=UI.draft;
+  return `<h2>New request</h2><div class="shsub">Log the paper request the moment it hits your desk</div>
+  <div class="f2">
+    <div class="fld"><label>Request no.</label><input value="${esc(d.req)}" oninput="A.df('req',this.value)"></div>
+    <div class="fld"><label>Building</label><select onchange="A.df('building',this.value)">${buildingOpts(d.building)}</select></div>
+  </div>
+  <div class="fld"><label>Area / location</label><input value="${esc(d.area)}" placeholder="L3 Grid D8 · Exhaust duct" oninput="A.df('area',this.value)"></div>
+  <div class="fld"><label>Scope</label><input value="${esc(d.desc)}" placeholder="Access scaffold for duct hangers" oninput="A.df('desc',this.value)"></div>
+  <div class="f2">
+    <div class="fld"><label>Owner</label><input value="${esc(d.owner)}" placeholder="Who runs this one" oninput="A.df('owner',this.value)"></div>
+    <div class="fld"><label>Est. hours</label><input type="number" inputmode="numeric" value="${esc(d.estHours)}" placeholder="0" oninput="A.df('estHours',this.value)"></div>
+  </div>
+  <button class="btn p blk" onclick="A.saveNewReq()">Add to pipeline</button>`;
+}
+
+function shReq(id){
+  const r=D.requests.find(x=>x.id===id); if(!r) return '';
+  const idx=STATUSES.indexOf(r.status); const next=STATUSES[idx+1];
+  const del=UI.confirm['req'+id];
+  return `<h2>${esc(r.req)}</h2><div class="shsub">${esc(r.building)} · ${esc(r.area)} · logged ${fmtD(r.created)}</div>
+
+  ${next?`<button class="btn ${next==='Standing'?'grn':'p'} blk" style="margin-bottom:12px" onclick="A.advance('${id}')">
+    ${next==='Standing'?'Mark standing':'Move to '+next}</button>`:''}
+
+  <div class="fld"><label>Status</label>
+    <div class="statgrid">${STATUSES.map(st=>{const[c,dim]=SCOLOR[st];
+      return `<button class="btn sm ${r.status===st?'now':''}" style="--c:${c};--dimc:${dim}" onclick="A.setStatus('${id}','${st}')">${st}</button>`;}).join('')}
+    </div>
+  </div>
+
+  <div class="f2">
+    <div class="fld"><label>Owner</label><input value="${esc(r.owner||'')}" oninput="A.edReq('${id}','owner',this.value)"></div>
+    <div class="fld"><label>Est. hours</label><input type="number" inputmode="numeric" value="${esc(r.estHours||'')}" oninput="A.edReq('${id}','estHours',this.value)"></div>
+  </div>
+  <div class="f2">
+    <div class="fld"><label>HiVIS no.</label><input value="${esc(r.hivis||'')}" placeholder="HV-88421" oninput="A.edReq('${id}','hivis',this.value)"></div>
+    <div class="fld"><label>Building</label><select onchange="A.edReq('${id}','building',this.value)">${buildingOpts(r.building)}</select></div>
+  </div>
+  <div class="fld"><label>Scope</label><input value="${esc(r.desc||'')}" oninput="A.edReq('${id}','desc',this.value)"></div>
+  <div class="fld"><label>Notes</label><textarea oninput="A.edReq('${id}','notes',this.value)">${esc(r.notes||'')}</textarea></div>
+
+  <div class="zone">
+    <div class="fld"><label>Request scan</label>
+      ${r.scan?`<img class="scanimg" src="${r.scan.thumb}" alt="Request scan" onclick="A.viewPhoto('${r.scan.id}','${r.scan.thumb}')">`:''}
+      <label class="btn blk" style="margin-top:8px">${r.scan?'Replace scan':'Attach scan photo'}
+        <input type="file" accept="image/*" capture="environment" style="display:none" onchange="A.reqScan('${id}',this)">
+      </label>
+      <div class="hint">Snap the signed paper request. It stays attached to this record.</div>
+    </div>
+  </div>
+
+  <div class="zone">
+    <button class="btn dgr blk" onclick="A.delReq('${id}')">${del?'Tap again to delete this request':'Delete request'}</button>
+  </div>`;
+}
+
+function shNewSc(){
+  const d=UI.draft;
+  return `<h2>${d.fromReq?'Mark standing':'New standing scaffold'}</h2>
+  <div class="shsub">${d.fromReq?'Request '+esc(d.reqNo)+' goes to the standing inventory':'Add straight to the standing inventory'}</div>
+  <div class="f2">
+    <div class="fld"><label>Scaffold tag</label><input value="${esc(d.tag)}" oninput="A.df('tag',this.value)"></div>
+    <div class="fld"><label>Up date</label><input type="date" value="${esc(d.up)}" onchange="A.df('up',this.value)"></div>
+  </div>
+  <div class="f2">
+    <div class="fld"><label>Building</label><select onchange="A.df('building',this.value)">${buildingOpts(d.building)}</select></div>
+    <div class="fld"><label>Area</label><input value="${esc(d.area)}" oninput="A.df('area',this.value)"></div>
+  </div>
+  <div class="fld"><label>Description</label><input value="${esc(d.desc)}" oninput="A.df('desc',this.value)"></div>
+  <button class="btn grn blk" onclick="A.saveNewSc()">Mark standing</button>`;
+}
+
+function shSc(id){
+  const s=D.scaffolds.find(x=>x.id===id); if(!s) return '';
+  const stnd=s.status==='standing'; const del=UI.confirm['sc'+id];
+  return `<h2>${esc(s.tag)}</h2>
+  <div class="shsub">${esc(s.building)} · ${esc(s.area)}${s.req?' · '+esc(s.req):''} · up ${fmtD(s.up)}${stnd?' · '+daysSince(s.up)+' days':''}</div>
+
+  ${stnd?`<button class="btn blk" style="margin-bottom:12px" onclick="A.markDown('${id}')">Mark taken down</button>`
+       :`<button class="btn grn blk" style="margin-bottom:12px" onclick="A.reStand('${id}')">Mark standing again</button>`}
+
+  <div class="fld"><label>Photos</label>
+    ${s.photos&&s.photos.length?`<div class="pgrid">${s.photos.map(p=>`<img src="${p.thumb}" alt="${esc(s.tag)} photo" onclick="A.viewPhoto('${p.id}','${p.thumb}')">`).join('')}</div>`:''}
+    ${(s.photos||[]).length<6?`<label class="btn blk" style="margin-top:8px">Add photo
+      <input type="file" accept="image/*" capture="environment" style="display:none" onchange="A.scPhoto('${id}',this)">
+    </label>`:''}
+    <div class="hint">These feed the weekly standing file automatically.</div>
+  </div>
+
+  <div class="f2">
+    <div class="fld"><label>Building</label><select onchange="A.edSc('${id}','building',this.value)">${buildingOpts(s.building)}</select></div>
+    <div class="fld"><label>Area</label><input value="${esc(s.area||'')}" oninput="A.edSc('${id}','area',this.value)"></div>
+  </div>
+  <div class="fld"><label>Description</label><input value="${esc(s.desc||'')}" oninput="A.edSc('${id}','desc',this.value)"></div>
+  <div class="fld"><label>Notes</label><textarea oninput="A.edSc('${id}','notes',this.value)">${esc(s.notes||'')}</textarea></div>
+
+  <div class="zone">
+    <button class="btn dgr blk" onclick="A.delSc('${id}')">${del?'Tap again to delete this scaffold':'Delete scaffold'}</button>
+  </div>`;
+}
+
+function shSettings(){
+  const clr=UI.confirm.clearAll;
+  const modeTxt = store.mode==='artifact' ? 'Claude shared board'
+    : store.mode==='supabase' ? 'Supabase live · GCS SRLs project' : 'this device only';
+  return `<h2>Settings</h2><div class="shsub">Scaffold Control v2 · storage: ${modeTxt}</div>
+  <div class="fld"><label>Site PIN</label>
+    <input inputmode="numeric" value="${esc(D.pin||'2026')}" oninput="A.setPin(this.value)">
+    <div class="hint">Crew enters this PIN on the live website. Changing it here changes it for everyone.</div>
+  </div>
+  <button class="btn blk" style="margin-bottom:8px" onclick="A.refresh()">Refresh site data</button>
+  <button class="btn blk" style="margin-bottom:8px" onclick="A.seed()">Load sample board</button>
+  <button class="btn dgr blk" onclick="A.clearAll()">${clr?'Tap again to erase everything':'Clear all data'}</button>
+  <div class="zone">
+    <div class="hint" style="font-size:13px; line-height:1.5">
+      Data on this board is shared: everyone you give this app to sees and edits the same live records.
+      Refresh pulls the latest from the site. Design work stays in Avontus and estimates in HiVIS; this board is the one place that tracks where everything is.
+    </div>
+  </div>`;
+}
+
+/* ============================ ACTIONS ============================ */
+const A = {
+  tab(t){ UI.tab=t; UI.sheet=null; render(); window.scrollTo({top:0}); },
+  goReq(f){ UI.reqFilter=f; UI.tab='requests'; render(); window.scrollTo({top:0}); },
+  reqFilter(f){ UI.reqFilter=f; render(); },
+  scFilter(f){ UI.scFilter=f; render(); },
+  week(d){ if(UI.weekOff+d<=0) UI.weekOff+=d; render(); },
+  open(type,id){ UI.confirm={}; UI.sheet={type,id}; render(); },
+  close(){ UI.sheet=null; UI.confirm={}; render(); },
+  df(k,v){ UI.draft[k]=v; },
+
+  /* requests */
+  newReq(){
+    UI.draft={req:'REQ-2026-'+D.nextReq, building:BUILDINGS[0], area:'', desc:'', owner:'', estHours:''};
+    UI.sheet={type:'newReq'}; render();
+  },
+  async saveNewReq(){
+    const d=UI.draft;
+    if(!d.area.trim()){ toast('Add the area or location'); return; }
+    D.requests.push({id:uid(), req:d.req.trim(), building:d.building, area:d.area.trim(), desc:d.desc.trim(),
+      owner:d.owner.trim(), estHours:d.estHours, hivis:'', status:'Submitted', created:todayISO(), scan:null, notes:''});
+    D.nextReq++;
+    logAct(`<b>${esc(d.req)}</b> submitted · ${esc(d.building)} ${esc(d.area)}`);
+    UI.sheet=null; await saveData(); render(); toast('Request added');
+  },
+  edReq(id,k,v){ const r=D.requests.find(x=>x.id===id); if(r){ r[k]=v; clearTimeout(this._t); this._t=setTimeout(()=>saveData(),600); } },
+  async setStatus(id,st){
+    const r=D.requests.find(x=>x.id===id); if(!r||r.status===st) return;
+    if(st==='Standing'){ this.advanceToStanding(r); return; }
+    r.status=st; logAct(`<b>${esc(r.req)}</b> moved to ${st}`);
+    await saveData(); render();
+  },
+  advance(id){
+    const r=D.requests.find(x=>x.id===id); if(!r) return;
+    const next=STATUSES[STATUSES.indexOf(r.status)+1]; if(!next) return;
+    if(next==='Standing'){ this.advanceToStanding(r); return; }
+    this.setStatus(id,next);
+  },
+  advanceToStanding(r){
+    UI.draft={fromReq:r.id, reqNo:r.req, tag:'SCF-'+D.nextTag, up:todayISO(), building:r.building, area:r.area, desc:r.desc||''};
+    UI.sheet={type:'newSc'}; render();
+  },
+  async reqScan(id,input){
+    const f=input.files&&input.files[0]; if(!f) return;
+    toast('Compressing scan…');
+    try{
+      const ph=await processPhoto(f);
+      const r=D.requests.find(x=>x.id===id);
+      if(r){ r.scan=ph; logAct(`Scan attached to <b>${esc(r.req)}</b>`); await saveData(); render(); toast('Scan attached'); }
+    }catch(e){ toast('Could not read that photo'); }
+  },
+  delReq(id){
+    if(!UI.confirm['req'+id]){ UI.confirm['req'+id]=true; render(); return; }
+    D.requests=D.requests.filter(x=>x.id!==id);
+    UI.sheet=null; UI.confirm={}; saveData(); render(); toast('Request deleted');
+  },
+
+  /* scaffolds */
+  newScaffold(){
+    UI.draft={tag:'SCF-'+D.nextTag, up:todayISO(), building:BUILDINGS[0], area:'', desc:''};
+    UI.sheet={type:'newSc'}; render();
+  },
+  async saveNewSc(){
+    const d=UI.draft;
+    if(!d.area.trim()){ toast('Add the area or location'); return; }
+    const sc={id:uid(), tag:d.tag.trim(), building:d.building, area:d.area.trim(), desc:(d.desc||'').trim(),
+      status:'standing', up:d.up||todayISO(), downDate:null, photos:[], notes:'', req:d.reqNo||null};
+    D.scaffolds.push(sc); D.nextTag++;
+    if(d.fromReq){
+      const r=D.requests.find(x=>x.id===d.fromReq);
+      if(r) r.status='Standing';
+    }
+    logAct(`<b>${esc(sc.tag)}</b> marked standing · ${esc(sc.building)} ${esc(sc.area)}`);
+    UI.sheet=null; await saveData(); render(); toast('Marked standing');
+  },
+  edSc(id,k,v){ const s=D.scaffolds.find(x=>x.id===id); if(s){ s[k]=v; clearTimeout(this._t2); this._t2=setTimeout(()=>saveData(),600); } },
+  async markDown(id){
+    const s=D.scaffolds.find(x=>x.id===id); if(!s) return;
+    s.status='down'; s.downDate=todayISO();
+    const r=D.requests.find(x=>x.req===s.req); if(r) r.status='Closed';
+    logAct(`<b>${esc(s.tag)}</b> taken down`);
+    UI.sheet=null; await saveData(); render(); toast('Taken down');
+  },
+  async reStand(id){
+    const s=D.scaffolds.find(x=>x.id===id); if(!s) return;
+    s.status='standing'; s.downDate=null; s.up=todayISO();
+    logAct(`<b>${esc(s.tag)}</b> standing again`);
+    await saveData(); render();
+  },
+  async scPhoto(id,input){
+    const f=input.files&&input.files[0]; if(!f) return;
+    toast('Compressing photo…');
+    try{
+      const ph=await processPhoto(f);
+      const s=D.scaffolds.find(x=>x.id===id);
+      if(s){ s.photos=s.photos||[]; s.photos.push(ph); await saveData(); render(); toast('Photo added'); }
+    }catch(e){ toast('Could not read that photo'); }
+  },
+  delSc(id){
+    if(!UI.confirm['sc'+id]){ UI.confirm['sc'+id]=true; render(); return; }
+    D.scaffolds=D.scaffolds.filter(x=>x.id!==id);
+    UI.sheet=null; UI.confirm={}; saveData(); render(); toast('Scaffold deleted');
+  },
+
+  viewPhoto(id,thumb){ openPhoto(id,thumb); },
+
+  /* crew */
+  crewStep(k,d){
+    const t=todayISO(); D.crew[t]=D.crew[t]||{am:0,pm:0};
+    D.crew[t][k]=Math.max(0,(Number(D.crew[t][k])||0)+d);
+    render();
+  },
+  crewNote(v){ const t=todayISO(); D.crew[t]=D.crew[t]||{am:0,pm:0}; D.crew[t].note=v; },
+  async crewPhoto(k,input){
+    const f=input.files&&input.files[0]; if(!f) return;
+    toast('Compressing photo…');
+    try{
+      const ph=await processPhoto(f);
+      const t=todayISO(); D.crew[t]=D.crew[t]||{am:0,pm:0};
+      D.crew[t][k+'Photo']=ph; await saveData(); render(); toast('Photo saved');
+    }catch(e){ toast('Could not read that photo'); }
+  },
+  async crewSave(){
+    const t=todayISO(); const c=D.crew[t]||{am:0,pm:0};
+    logAct(`Crew logged · <b>${c.am||0}</b> AM / <b>${c.pm||0}</b> PM`);
+    await saveData(); render(); toast('Crew count saved');
+  },
+
+  /* weekly */
+  async copyWeekly(){
+    const w=weekRange(UI.weekOff);
+    const up=D.scaffolds.filter(s=>s.up>=w.a&&s.up<=w.b);
+    const dn=D.scaffolds.filter(s=>s.downDate&&s.downDate>=w.a&&s.downDate<=w.b);
+    const lines=[
+      `WEEKLY STANDING FILE · ${fmtD(w.a)} to ${fmtD(w.b)}`,
+      `Standing on site: ${standing().length} scaffolds`,
+      ``,
+      `NEW STANDING (${up.length})`,
+      ...up.map(s=>`  ${s.tag} · ${s.building} ${s.area}${s.desc?' · '+s.desc:''} · up ${fmtD(s.up)}`),
+      ``,
+      `TAKEN DOWN (${dn.length})`,
+      ...dn.map(s=>`  ${s.tag} · ${s.building} ${s.area} · down ${fmtD(s.downDate)}`),
+      ``,
+      `Pending requests: ${pendingReqs().length} · Est. hours open: ${openHours()}`
+    ];
+    const txt=lines.join('\n');
+    try{ await navigator.clipboard.writeText(txt); toast('Report copied'); }
+    catch(e){
+      const ta=document.createElement('textarea'); ta.value=txt; document.body.appendChild(ta);
+      ta.select(); try{ document.execCommand('copy'); toast('Report copied'); }catch(_){ toast('Copy blocked; long-press to select'); }
+      ta.remove();
+    }
+  },
+
+  /* settings */
+  async refresh(){ await boot(false); toast('Site data refreshed'); },
+  unlock(){
+    const v=(document.getElementById('pinbox')||{}).value||'';
+    if(v.trim()===(D.pin||'2026')){ UI.unlocked=true; UI.pinErr=false; toast('Board open'); }
+    else UI.pinErr=true;
+    render();
+  },
+  setPin(v){ D.pin=v.trim(); clearTimeout(this._t3); this._t3=setTimeout(()=>saveData(),600); },
+  async seed(){
+    const t=todayISO();
+    const dISO=off=>{const d=new Date(); d.setDate(d.getDate()+off); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+    D.requests=[
+      {id:uid(),req:'REQ-2026-1184',building:'GCS-A',area:'L3 Grid D8',desc:'Exhaust duct access',owner:'Cristian',estHours:'96',hivis:'',status:'Designing',created:dISO(-4),scan:null,notes:''},
+      {id:uid(),req:'REQ-2026-1176',building:'CUB',area:'Roof · Cooling Tower 4',desc:'Handrail and deck',owner:'Cristian',estHours:'140',hivis:'HV-88421',status:'Estimating',created:dISO(-2),scan:null,notes:''},
+      {id:uid(),req:'REQ-2026-1155',building:'FAB',area:'Subfab Bay 23',desc:'Pipe rack access',owner:'Cristian',estHours:'210',hivis:'HV-88367',status:'Building',created:dISO(-9),scan:null,notes:''},
+      {id:uid(),req:'REQ-2026-1128',building:'CUB',area:'Level 2 · Chilled water header',desc:'',owner:'Danny',estHours:'',hivis:'',status:'Submitted',created:dISO(-1),scan:null,notes:''},
+      {id:uid(),req:'REQ-2026-1116',building:'GCS-B',area:'Roof · Scrubber 2',desc:'Work deck',owner:'Bomba',estHours:'88',hivis:'HV-88310',status:'Standing',created:dISO(-12),scan:null,notes:''}
+    ];
+    D.scaffolds=[
+      {id:uid(),tag:'SCF-4744',req:'REQ-2026-1116',building:'GCS-B',area:'Roof · Scrubber 2',desc:'Work deck',status:'standing',up:dISO(-3),downDate:null,photos:[],notes:''},
+      {id:uid(),tag:'SCF-4741',req:null,building:'GCS-A',area:'L2 Corridor C',desc:'Cable tray access',status:'standing',up:dISO(-6),downDate:null,photos:[],notes:''},
+      {id:uid(),tag:'SCF-4736',req:null,building:'CUB',area:'Pump room',desc:'',status:'standing',up:dISO(-15),downDate:null,photos:[],notes:''},
+      {id:uid(),tag:'SCF-4729',req:null,building:'FAB',area:'Subfab Bay 19',desc:'',status:'down',up:dISO(-30),downDate:dISO(-2),photos:[],notes:''}
+    ];
+    D.crew={}; D.crew[t]={am:118,pm:104,note:''};
+    D.activity=[]; D.nextReq=1190; D.nextTag=4745;
+    logAct('Sample board loaded');
+    UI.sheet=null; await saveData(); render(); toast('Sample board loaded');
+  },
+  async clearAll(){
+    if(!UI.confirm.clearAll){ UI.confirm.clearAll=true; render(); return; }
+    D={requests:[],scaffolds:[],crew:{},activity:[],nextReq:1101,nextTag:4701};
+    UI.confirm={}; UI.sheet=null; await saveData(); render(); toast('Board cleared');
+  }
+};
+window.A=A;
+
+/* ---------- boot ---------- */
+async function boot(first=true){
+  try{
+    const saved = await store.get(DATA_KEY);
+    if(saved && typeof saved==='object'){
+      D = Object.assign({requests:[],scaffolds:[],crew:{},activity:[],nextReq:1101,nextTag:4701}, saved);
+    }
+  }catch(e){ if(first) bootError=false; }
+  render();
+}
+boot();
+setInterval(()=>{ if(document.visibilityState==='visible' && !UI.sheet && !locked()) boot(false); }, 60000);
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible' && !UI.sheet && !locked()) boot(false); });
+</script>
+</body>
+</html>
